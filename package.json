@@ -33,7 +33,10 @@
   ],
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "bun test"
+    "test": "bun test",
+    "plugin:status": "bun run scripts/manage-plugin.ts status",
+    "plugin:install": "bun run scripts/manage-plugin.ts install",
+    "plugin:uninstall": "bun run scripts/manage-plugin.ts uninstall"
   },
   "dependencies": {
     "@opencode/plugin": "latest",

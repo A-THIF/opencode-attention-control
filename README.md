@@ -31,7 +31,7 @@ finish sound — without hand-editing `cli.json`.**
 - [How you open it](#how-you-open-it)
 - [UI walkthrough](#ui-walkthrough)
 - [How it works](#-how-it-works)
-- [Install / setup](#-install--setup)
+- [Install / setup](#install-setup)
 - [What it writes to your config](#what-it-writes-to-your-config)
 - [cli.json vs opencode.jsonc](#clijson-vs-opencodejsonc-dont-mix-these-up)
 - [Safety by design](#safety-by-design)
@@ -88,10 +88,11 @@ and OS).*
 ## 🚀 Quick start (30 seconds)
 
 ```text
-1. Clone        git clone https://github.com/A-THIF/opencode-attention-control.git
-2. Install deps bun install
-3. Register     add the folder path to ~/.config/opencode/cli.json   →  see Install below
-4. Use          restart/reload OpenCode, then type  /sound
+1. Clone      git clone https://github.com/A-THIF/opencode-attention-control.git
+2. Setup      cd opencode-attention-control && bun install
+3. Connect    bun run plugin:install        (no JSON editing)
+4. Use        restart/reload OpenCode, then type /sound
+5. Remove     bun run plugin:uninstall      (one command)
 ```
 
 ---
@@ -221,9 +222,11 @@ flowchart LR
 
 ---
 
-## 📦 Install / setup
+<a id="install-setup"></a>
 
-### Step 1 — Clone to a stable folder
+## 📦 Install / setup (no manual JSON editing)
+
+### 1) Clone + install deps
 
 ```bash
 git clone https://github.com/A-THIF/opencode-attention-control.git
@@ -231,11 +234,44 @@ cd opencode-attention-control
 bun install
 ```
 
-> Use a permanent path (not Downloads/temp) — `cli.json` will point at this folder.
+> Use a permanent folder (not Downloads/temp) — OpenCode loads the plugin from this path.
 
-### Step 2 — Register it in `cli.json`
+### 2) Connect it to OpenCode (one command)
 
-Open `~/.config/opencode/cli.json` and add the folder path to `"plugins"`:
+```bash
+bun run plugin:install
+```
+
+This safely adds this repo to `~/.config/opencode/cli.json` → `"plugins"` (JSONC-safe, no manual editing).
+
+Check status anytime:
+
+```bash
+bun run plugin:status
+```
+
+### 3) Reload and test
+
+Restart/reload the OpenCode TUI, then run:
+
+```text
+/sound
+```
+
+You should see the **Attention Sound** panel.
+
+### Uninstall (one command)
+
+```bash
+bun run plugin:uninstall
+```
+
+This removes only this plugin entry from `cli.json` (your other plugins/settings stay). Restart/reload OpenCode after.
+
+<details>
+<summary>Manual fallback (advanced) — edit <code>cli.json</code> yourself</summary>
+
+Add/remove the folder path in `~/.config/opencode/cli.json`:
 
 ```json
 {
@@ -246,26 +282,17 @@ Open `~/.config/opencode/cli.json` and add the folder path to `"plugins"`:
 }
 ```
 
-<details>
-<summary>📍 Where is <code>cli.json</code> on my OS?</summary>
+Config location:
 
 ```text
 Windows        C:\Users\<you>\.config\opencode\cli.json
 macOS / Linux  ~/.config/opencode/cli.json
-Custom (XDG)   $XDG_CONFIG_HOME/opencode/cli.json   ← if XDG_CONFIG_HOME is set
+Custom (XDG)   $XDG_CONFIG_HOME/opencode/cli.json
 ```
-
-There is no project-local CLI settings file for this plugin.
-
-💡 **Before first use:** back up the file (e.g. copy it to `cli.json.bak`).
 
 </details>
 
-### Step 3 — Reload and open the panel
-
-Reload/restart the OpenCode TUI, then run `/sound`.
-
-### Alternative — npm (after publish)
+### npm (after publish)
 
 ```bash
 opencode plugin add opencode-attention-control
