@@ -21,6 +21,7 @@ Toggle sound · Set volume · Pick the “prompt finished” sound · Test it in
 
 ## 📖 Contents
 
+- [Purpose](#-purpose)
 - [Preview](#-preview)
 - [How you open it](#-how-you-open-it)
 - [UI walkthrough](#-ui-walkthrough)
@@ -33,6 +34,39 @@ Toggle sound · Set volume · Pick the “prompt finished” sound · Test it in
 - [This plugin vs sound-effect plugins](#-this-plugin-vs-sound-effect-plugins)
 - [Troubleshooting](#-troubleshooting)
 - [Development](#-development)
+
+---
+
+## 🎯 Purpose
+
+**Why this repo exists:** OpenCode v2 can play an attention sound when a prompt
+finishes (and on permission/question/error events), but those sounds are only
+configurable by hand-editing `attention.*` keys in `~/.config/opencode/cli.json`
+— remembering that volume is stored as `0..1`, finding valid absolute `.wav`
+paths, and not breaking your JSONC in the process.
+
+This plugin removes that friction with one in-TUI panel (`/sound`):
+
+| Without this plugin | With this plugin |
+|---|---|
+| Open `cli.json` in an editor to toggle a sound | Type `/sound` → toggle, done |
+| Guess `0..1` values (`0.5` = 50%?) | Type `75` → stored safely as `0.75` |
+| Hunt for a `.wav` path & paste it correctly | Pick a preset, or paste a path with existence/extension checks |
+| Risk corrupting JSONC/comments | One-key, comment-preserving, atomic writes |
+| No way to hear the change immediately | **Test done sound** plays it via OpenCode itself |
+
+**Who it’s for:** OpenCode v2 TUI users who want the built-in “prompt finished”
+(and attention) sounds on/off, quieter/louder, or replaced — without leaving the TUI.
+
+**Who it’s not for:** users wanting custom sound packs, event hooks, or their own
+notification engine. For those, see the sound-effect plugins linked under
+[This plugin vs sound-effect plugins](#-this-plugin-vs-sound-effect-plugins).
+This plugin deliberately stays a small *settings controller*: OpenCode still
+plays every sound.
+
+> Honest scope note: controls live in the `/sound` dialog (command palette /
+> slash command), not as clickable widgets inside OpenCode’s built-in sidebar —
+> that panel isn’t extensible that way (see Usage for the exact UI).
 
 ---
 
