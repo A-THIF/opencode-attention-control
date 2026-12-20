@@ -108,6 +108,59 @@ describe("writer", () => {
     const after = await readFile(real, "utf8");
     expect(after).toContain('"sound": false');
   });
+
+  test("keeps trailing comment on same line when inserting a new key", async () => {
+    const text = `{\n  "theme": "dark" // spacing\n}\n`;
+    const { file } = await tmpConfig(text);
+    await updateCliConfig(file, ["attention", "sound"], false);
+    const after = await readFile(file, "utf8");
+    // comment preserved (comma is inserted before it, which is required)
+    expect(after).toContain('// spacing');
+    expect(after).toContain('"theme": "dark", // spacing');
+    expect(after).toContain('"sound": false');
+  });
+
+  test("does not explode one-line root config on insert", async () => {
+    const text = `{"$schema":"https://opencode.ai/v2/cli.json","plugins":["a","b"]}\n`;
+    const { file } = await tmpConfig(text);
+    await updateCliConfig(file, ["attention", "sound"], false);
+    const after = await readFile(file, "utf8");
+    expect(after).toContain('"plugins":["a","b"]');
+    expect(after).toContain('"attention"');
+    expect(after).toContain('"sound":false');
+    // should stay single-line (plus final newline)
+    expect(after.trimEnd().includes("\n")).toBe(false);
+  });
+
+  test("removing only done key also removes empty sounds object", async () => {
+    const text = `{\n  "attention": {\n    "sounds": {\n      "done": "C:/Windows/Media/notify.wav"\n    }\n  }\n}\n`;
+    const { file } = await tmpConfig(text);
+    await updateCliConfig(file, ["attention", "sounds", "done"], undefined);
+    const after = await readFile(file, "utf8");
+    expect(after).not.toContain('"done"');
+    expect(after).not.toContain('"sounds"');
+  });
+
+  test("does not create file when missing and change is a no-op delete", async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), "oc-attn-test-"));
+    const file = path.join(dir, "cli.json");
+    const r = await updateCliConfig(file, ["attention", "sounds", "done"], undefined);
+    expect(r.changed).toBe(false);
+    await expect(readFile(file, "utf8")).rejects.toThrow();
+  });
+
+  test("preserves unrelated mixed line endings when inserting", async () => {
+    // mixed EOLs: first line CRLF, rest LF (contrived but proves no whole-file normalize)
+    const text = "{\r\n  \"theme\": \"dark\",\n  \"plugins\": [\"x\"]\n}\n";
+    const { file } = await tmpConfig(text);
+    await updateCliConfig(file, ["attention", "sound"], false);
+    const after = await readFile(file, "utf8");
+    // original CRLF line should still be present
+    expect(after).toContain("{\r\n");
+    // unrelated LF line ending should remain LF (not normalized to CRLF)
+    expect(after).toContain('  "plugins": ["x"],\n');
+    expect(after).toContain('"sound": false');
+  });
 });
 
 describe("reader", () => {

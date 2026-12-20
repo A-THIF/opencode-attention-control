@@ -15,13 +15,19 @@ function isAbsolutePath(p: string) {
   return path.isAbsolute(p) || /^[a-zA-Z]:[\\/]/.test(p);
 }
 
+function windowsMediaDir() {
+  const root = process.env.SystemRoot || process.env.WINDIR || "C:/Windows";
+  return path.join(root, "Media").replace(/\\/g, "/");
+}
+
 function windowsPresets() {
   if (process.platform !== "win32") return [] as { title: string; value: string; description: string }[];
+  const media = windowsMediaDir();
   const candidates = [
-    { title: "Windows notify.wav", file: "C:/Windows/Media/notify.wav", description: "Classic notification" },
-    { title: "Windows chimes.wav", file: "C:/Windows/Media/chimes.wav", description: "Soft chimes" },
-    { title: "Windows ding.wav", file: "C:/Windows/Media/ding.wav", description: "Short ding" },
-    { title: "Windows tada.wav", file: "C:/Windows/Media/tada.wav", description: "Tada" },
+    { title: "Windows notify.wav", file: `${media}/notify.wav`, description: "Classic notification" },
+    { title: "Windows chimes.wav", file: `${media}/chimes.wav`, description: "Soft chimes" },
+    { title: "Windows ding.wav", file: `${media}/ding.wav`, description: "Short ding" },
+    { title: "Windows tada.wav", file: `${media}/tada.wav`, description: "Tada" },
   ];
   return candidates
     .filter((c) => existsSync(c.file))
@@ -107,7 +113,7 @@ export default Plugin.define({
       } else if (choice === "__custom__") {
         const p = await context.ui.dialog.prompt({
           title: "Custom sound path (absolute .wav recommended)",
-          placeholder: current.doneSound ?? (process.platform === "win32" ? "C:/Windows/Media/notify.wav" : "/path/to/done.wav"),
+          placeholder: current.doneSound ?? (process.platform === "win32" ? `${windowsMediaDir()}/notify.wav` : "/path/to/done.wav"),
         });
         if (p == null || p.trim() === "") return;
         const expanded = expandHome(p.trim());

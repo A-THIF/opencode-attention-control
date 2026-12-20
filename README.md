@@ -11,7 +11,7 @@ finish sound — without hand-editing `cli.json`.**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 [![OpenCode](https://img.shields.io/badge/OpenCode-v2%20%7C%20TUI%20only-blue)](https://opencode.ai/docs/build/plugins/cli)
-[![Version](https://img.shields.io/badge/version-0.1.1-green)](./CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.1.2-green)](./CHANGELOG.md)
 ![Platform](https://img.shields.io/badge/platform-Windows%20tested-lightgrey)
 
 </div>
@@ -26,15 +26,16 @@ finish sound — without hand-editing `cli.json`.**
 
 - [Purpose](#-purpose)
 - [Preview](#preview)
+- [Quick start (30 seconds)](#-quick-start-30-seconds)
 - [At a glance](#-at-a-glance)
 - [How you open it](#how-you-open-it)
 - [UI walkthrough](#ui-walkthrough)
 - [How it works](#-how-it-works)
-- [Quick start (30 seconds)](#-quick-start-30-seconds)
 - [Install / setup](#-install--setup)
 - [What it writes to your config](#what-it-writes-to-your-config)
 - [cli.json vs opencode.jsonc](#clijson-vs-opencodejsonc-dont-mix-these-up)
 - [Safety by design](#safety-by-design)
+- [Limitations](#limitations-v01x)
 - [This plugin vs sound-effect plugins](#-this-plugin-vs-sound-effect-plugins)
 - [Troubleshooting](#-troubleshooting)
 - [Development](#-development)
@@ -56,7 +57,7 @@ This plugin removes that friction with one in-TUI panel (`/sound`):
 | Open `cli.json` in an editor to toggle a sound | Type `/sound` → toggle, done |
 | Guess `0..1` values (`0.5` = 50%?) | Type `75` → stored safely as `0.75` |
 | Hunt for a `.wav` path & paste it correctly | Pick a preset, or paste a path (absolute required; missing file asks first, non-`.wav` only warns) |
-| Risk corrupting JSONC/comments | Only the changed key is added/updated; other values/comments kept, whitespace next to the edit can reflow; atomic writes |
+| Risk corrupting JSONC/comments | Insert-only, JSONC-aware edits: only the target key is added/updated/removed; other values/comments stay in place; atomic writes |
 | No way to hear the change immediately | **Test done sound** plays it via OpenCode itself |
 
 **Who it’s for:** OpenCode v2 TUI users who want the built-in “prompt finished”
@@ -81,6 +82,17 @@ plays every sound.
 *Illustration, not a screenshot — recreated from the real panel in
 `src/tui.ts` (option wording matches; exact wrapping/paths vary by terminal
 and OS).*
+
+---
+
+## 🚀 Quick start (30 seconds)
+
+```text
+1. Clone        git clone https://github.com/A-THIF/opencode-attention-control.git
+2. Install deps bun install
+3. Register     add the folder path to ~/.config/opencode/cli.json   →  see Install below
+4. Use          restart/reload OpenCode, then type  /sound
+```
 
 ---
 
@@ -177,7 +189,7 @@ The title always shows your **current state**, so you never guess what’s set:
 ```
 
 - **Default** removes the `done` override entirely.
-- **Windows presets** appear only on Windows, and only if the file exists.
+- **Windows presets** appear only on Windows, and only if the file exists (resolved from `%SystemRoot%`).
 - **Custom path…** asks for an absolute path (`~` is expanded). If the file isn’t found, it asks before saving.
 
 ### 4 — Test it
@@ -206,17 +218,6 @@ flowchart LR
 ```
 
 **Key idea:** this plugin is a *settings controller*. OpenCode stays in charge of playing sounds.
-
----
-
-## 🚀 Quick start (30 seconds)
-
-```text
-1. Clone        git clone https://github.com/A-THIF/opencode-attention-control.git
-2. Install deps bun install
-3. Register     add the folder path to ~/.config/opencode/cli.json   →  see Install below
-4. Use          restart/reload OpenCode, then type  /sound
-```
 
 ---
 
@@ -276,8 +277,8 @@ Then confirm the entry landed in `cli.json` (TUI-only plugins belong there — s
 
 ## What it writes to your config
 
-Only the key you changed is added or updated; other values and comments are
-kept, though whitespace next to the edit can be reflowed:
+Only the key you change is added, updated, or removed. Other values and comments
+are left in place (no whole-file reformat / no line-ending normalisation):
 
 ```diff
   {
@@ -322,9 +323,10 @@ This is the #1 install mistake:
 
 - ✅ **No writes on load** — config changes only when *you* pick an action; `Esc` on the main panel changes nothing.
 - ✅ **Fresh read every time** — the panel re-reads `cli.json` on open and again before saving.
-- ✅ **One key at a time** — only the changed key is added/updated; other values and comments are kept (JSONC-aware edits), though whitespace next to the edit can be reflowed.
+- ✅ **One key at a time (insert-only)** — only the target key is added/updated/removed; other values and comments are left in place. No whole-file reformat and no line-ending normalisation.
 - ✅ **Atomic writes** — temp file + rename (with Windows retry/fallback), permissions preserved; symlinked `cli.json` is resolved and written through, so the link survives.
-- ✅ **BOM / line endings** — UTF-8 BOM and CRLF/LF style are preserved.
+- ✅ **BOM / line endings preserved** — UTF-8 BOM and existing line-ending style are kept.
+- ✅ **No-op = no write** — if nothing changes (including a missing key delete), the file is not created/touched.
 - ✅ **Refuses bad writes** — if `cli.json` has a syntax error, it shows an error instead of overwriting.
 - ✅ **Live reload** — valid edits apply while the TUI is running; no restart usually needed.
 
@@ -332,13 +334,15 @@ This is the #1 install mistake:
 
 - Only the **done** sound is editable; other `attention.sounds.*` events,
   `sounds_pack`/`sound_pack`, and the `notifications` toggle are not yet in the panel.
-- Windows presets are Windows-only and appear only if the file exists.
+- No clickable OpenCode sidebar widget in v0.1.x (dialog only, via `/sound` / command palette).
+- Windows presets are Windows-only and appear only if the file exists (from `%SystemRoot%\Media`).
 - Unset keys are shown as **“not set (OpenCode default)”** — this plugin does not guess OpenCode’s defaults.
 - Tested on **Windows with OpenCode v2.5.1** (2026-12-20, config smoke-tested).
   macOS/Linux follow the same `~/.config` / `XDG_CONFIG_HOME` rules in code but
   are not yet verified on those OSes.
 - Not yet published to npm — `opencode plugin add opencode-attention-control`
   is the planned install once published; use the local-clone install until then.
+- The UI image is an SVG illustration (not a real screenshot). A real screenshot/GIF PR is welcome.
 
 ---
 

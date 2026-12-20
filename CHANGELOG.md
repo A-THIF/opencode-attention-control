@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.2 — 2026-12-20
+
+- Fix writer regressions/edge cases found in Claude cross-check:
+  - insert new keys without reformatting unrelated config (no one-line array explosion, no trailing-comment move);
+  - delete a key by property node (fixes missed deletes) and remove empty parent `sounds` object when it becomes empty;
+  - preserve local line endings (no whole-file EOL normalisation);
+  - no-op missing-key delete does not create `cli.json`.
+- Windows presets resolve from `%SystemRoot%` (fallback `WINDIR`/`C:/Windows`).
+- README: moved Quick Start up, clarified “illustration not screenshot”, tightened safety/formatting claims to match implementation, added Limitations/TOC anchors, documented npm-not-published status.
+- Added tests for trailing-comment insert, one-line root insert, empty `sounds` cleanup, mixed-EOL preservation, and no-op-missing behavior.
+
 ## 0.1.1 — 2026-12-20
 
 - Fix test-sound action reporting success when nothing played (now reports
