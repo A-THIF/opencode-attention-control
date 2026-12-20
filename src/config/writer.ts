@@ -1,4 +1,4 @@
-﻿import { readFile, writeFile, rename, stat, chmod, open } from "node:fs/promises";
+import { readFile, writeFile, rename, stat, chmod, mkdir, unlink, realpath } from "node:fs/promises";
 import { randomBytes } from "node:crypto";
 import path from "node:path";
 import { applyEdits, modify, parse, printParseErrorCode, type FormattingOptions, type ParseError } from "jsonc-parser";
@@ -63,12 +63,20 @@ function parseOrThrow(raw: string): Record<string, unknown> {
 }
 
 async function atomicWrite(target: string, content: string) {
-  const dir = path.dirname(target);
-  await import("node:fs/promises").then(m => m.mkdir(dir, { recursive: true }));
+  // Resolve symlinks (e.g. dotfile-manager setups) so a rename does not
+  // replace the link itself with a regular file.
+  let realTarget = target;
+  try {
+    realTarget = await realpath(target);
+  } catch {
+    // new file — keep the requested path
+  }
+  const dir = path.dirname(realTarget);
+  await mkdir(dir, { recursive: true });
   const tmp = path.join(dir, `.tmp-${process.pid}-${randomBytes(4).toString("hex")}.attention-control`);
   let mode: number | undefined;
   try {
-    const s = await stat(target);
+    const s = await stat(realTarget);
     mode = s.mode & 0o777;
   } catch {
     // new file
@@ -82,20 +90,19 @@ async function atomicWrite(target: string, content: string) {
   const delays = [50, 100, 200, 400];
   for (let i = 0; i <= delays.length; i++) {
     try {
-      await rename(tmp, target);
+      await rename(tmp, realTarget);
       return;
     } catch (err: any) {
       const code = err?.code;
       const retryable = code === "EPERM" || code === "EBUSY" || code === "EACCES";
       if (!retryable || i === delays.length) {
-        // fallback: try in-place write
+        // fallback: try in-place write to the real target
         try {
-          await writeFile(target, content, { encoding: "utf8", mode });
-          try { await (await open(tmp, "r")).close(); } catch {}
-          try { const { unlink } = await import("node:fs/promises"); await unlink(tmp); } catch {}
+          await writeFile(realTarget, content, { encoding: "utf8", mode });
+          try { await unlink(tmp); } catch {}
           return;
         } catch {
-          try { const { unlink } = await import("node:fs/promises"); await unlink(tmp); } catch {}
+          try { await unlink(tmp); } catch {}
           throw err;
         }
       }
@@ -137,11 +144,4 @@ export async function updateCliConfig(
   return { changed: true, path: configPath };
 }
 
-export async function readForEdit(configPath: string) {
-  const { raw, missing } = await readRawConfig(configPath);
-  const { text } = stripBom(raw);
-  const base = ensureBaseConfig(text);
-  const config = parseOrThrow(base);
-  return { raw: base, missing, config };
-}
 

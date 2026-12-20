@@ -45,7 +45,7 @@
     <text x="768" y="368" text-anchor="end" fill="#8b949e" font-size="12">Play via OpenCode attention</text>
 
     <text x="152" y="407" fill="#e6edf3">    Show config path</text>
-    <text x="768" y="407" text-anchor="end" fill="#8b949e" font-size="12">~/.config/opencode/cli.json</text>
+    <text x="768" y="407" text-anchor="end" fill="#8b949e" font-size="12">C:\Users\you\.config\opencode\cli.json</text>
   </g>
 
   <!-- footer hints -->

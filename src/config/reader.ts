@@ -75,9 +75,9 @@ export async function readCliConfig(path: string): Promise<ReadResult> {
 export function getAttentionState(config: CliConfig) {
   const a = isObject(config.attention) ? (config.attention as AttentionConfig) : {};
   return {
-    sound: a.sound === true,
-    volume: typeof a.volume === "number" && Number.isFinite(a.volume) ? clamp(a.volume, 0, 1) : 1,
-    notifications: a.notifications !== false,
+    // null = key absent (OpenCode default applies); never guess a default.
+    sound: typeof a.sound === "boolean" ? a.sound : null,
+    volume: typeof a.volume === "number" && Number.isFinite(a.volume) ? clamp(a.volume, 0, 1) : null,
     doneSound: typeof a.sounds?.done === "string" ? (a.sounds.done as string) : null,
   };
 }

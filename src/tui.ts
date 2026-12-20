@@ -28,8 +28,10 @@ function windowsPresets() {
     .map((c) => ({ title: c.title, value: c.file, description: c.description }));
 }
 
-function formatState(state: { sound: boolean; volume: number; doneSound: string | null }) {
-  return `sound ${state.sound ? "ON" : "OFF"}, volume ${pct(state.volume)}%, done: ${state.doneSound ?? "(default)"}`;
+function formatState(state: { sound: boolean | null; volume: number | null; doneSound: string | null }) {
+  const sound = state.sound === null ? "not set (OpenCode default)" : state.sound ? "ON" : "OFF";
+  const volume = state.volume === null ? "not set" : `${pct(state.volume)}%`;
+  return `sound ${sound}, volume ${volume}, done: ${state.doneSound ?? "(default)"}`;
 }
 
 export default Plugin.define({
@@ -66,10 +68,10 @@ export default Plugin.define({
       if (!current) return;
       const input = await context.ui.dialog.prompt({
         title: "Sound volume (0-100)",
-        placeholder: String(pct(current.volume)),
+        placeholder: current.volume === null ? "e.g. 75" : String(pct(current.volume)),
       });
       if (input == null || input.trim() === "") return;
-      const n = Number(input.trim());
+      const n = Number(input.trim().replace(/%\s*$/, ""));
       if (!Number.isFinite(n) || n < 0 || n > 100) {
         context.ui.toast.show({ title: "Sound", message: "Enter a number from 0 to 100", variant: "error" });
         return;
@@ -145,13 +147,19 @@ export default Plugin.define({
       const current = await loadState();
       if (!current) return;
       try {
-        await context.attention.notify({
+        const r = await context.attention.notify({
           title: "Sound test",
           message: "Testing done sound",
           notification: false,
-          sound: { name: "done", volume: current.volume, when: "always" },
+          sound: { name: "done", volume: current.volume ?? 1, when: "always" },
         });
-        context.ui.toast.show({ title: "Sound", message: "Test sound triggered", variant: "info" });
+        if (r.ok && r.sound) {
+          context.ui.toast.show({ title: "Sound", message: "Test sound played", variant: "success" });
+        } else if (r.skipped === "attention_disabled") {
+          context.ui.toast.show({ title: "Sound", message: "Not played — attention is off. Turn sound ON first.", variant: "warning" });
+        } else {
+          context.ui.toast.show({ title: "Sound", message: `Not played (${r.skipped ?? "unknown"})`, variant: "warning" });
+        }
       } catch (err: any) {
         context.ui.toast.show({ title: "Sound", message: `Could not play test: ${err?.message ?? String(err)}`, variant: "error" });
       }
@@ -164,8 +172,8 @@ export default Plugin.define({
         const choice = await context.ui.dialog.select({
           title: `Attention Sound (${formatState(current)})`,
           options: [
-            { title: current.sound ? "Turn sound OFF" : "Turn sound ON", value: "toggle", description: "attention.sound" },
-            { title: "Set volume", value: "volume", description: `Current: ${pct(current.volume)}% (stored 0..1)` },
+            { title: current.sound === true ? "Turn sound OFF" : "Turn sound ON", value: "toggle", description: "attention.sound" },
+            { title: "Set volume", value: "volume", description: current.volume === null ? "Not set (OpenCode default)" : `Current: ${pct(current.volume)}% (stored 0..1)` },
             { title: "Set done sound", value: "done", description: current.doneSound ?? "(default)" },
             { title: "Test done sound", value: "test", description: "Play done sound via OpenCode attention" },
             { title: "Show config path", value: "path", description: configPath },
@@ -173,7 +181,7 @@ export default Plugin.define({
         });
 
         if (choice == null) return;
-        if (choice === "toggle") await setSound(!current.sound);
+        if (choice === "toggle") await setSound(current.sound !== true);
         else if (choice === "volume") await setVolume();
         else if (choice === "done") await setDoneSound();
         else if (choice === "test") await testDoneSound();
