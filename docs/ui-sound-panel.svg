@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="560" viewBox="0 0 920 560" role="img" aria-label="OpenCode TUI showing the Attention Sound panel opened with the slash sound command">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#161b22"/>
+      <stop offset="1" stop-color="#0d1117"/>
+    </linearGradient>
+    <linearGradient id="dialog" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1c2333"/>
+      <stop offset="1" stop-color="#141926"/>
+    </linearGradient>
+  </defs>
+
+  <!-- terminal window -->
+  <rect x="10" y="10" width="900" height="540" rx="16" fill="url(#bg)" stroke="#30363d"/>
+  <rect x="10" y="10" width="900" height="44" rx="16" fill="#21262d"/>
+  <rect x="10" y="38" width="900" height="16" fill="#21262d"/>
+  <circle cx="38" cy="32" r="7" fill="#ff5f57"/>
+  <circle cx="62" cy="32" r="7" fill="#febc2e"/>
+  <circle cx="86" cy="32" r="7" fill="#28c840"/>
+  <text x="460" y="37" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14" fill="#8b949e">OpenCode TUI — session</text>
+
+  <!-- prompt line -->
+  <text x="42" y="102" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="16" fill="#c9d1d9">❯ <tspan fill="#79c0ff">/sound</tspan><tspan fill="#8b949e">↵</tspan></text>
+  <rect x="125" y="86" width="2" height="20" fill="#79c0ff"/>
+
+  <!-- dialog -->
+  <rect x="120" y="130" width="680" height="330" rx="12" fill="url(#dialog)" stroke="#30363d"/>
+  <text x="152" y="168" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="17" font-weight="600" fill="#e6edf3">Attention Sound</text>
+  <text x="152" y="192" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" fill="#8b949e">sound <tspan fill="#3fb950" font-weight="700">ON</tspan> · volume <tspan fill="#e6edf3">50%</tspan> · done: <tspan fill="#79c0ff">C:/Windows/Media/notify.wav</tspan></text>
+  <line x1="152" y1="208" x2="768" y2="208" stroke="#30363d"/>
+
+  <!-- options -->
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="15">
+    <rect x="136" y="222" width="648" height="38" rx="8" fill="#1f6feb" opacity="0.18" stroke="#1f6feb"/>
+    <text x="152" y="246" fill="#e6edf3">❯  Turn sound OFF</text>
+    <text x="768" y="246" text-anchor="end" fill="#79c0ff" font-size="12">attention.sound</text>
+
+    <text x="152" y="290" fill="#e6edf3">    Set volume</text>
+    <text x="768" y="290" text-anchor="end" fill="#8b949e" font-size="12">Current: 50% (stored 0..1)</text>
+
+    <text x="152" y="329" fill="#e6edf3">    Set done sound</text>
+    <text x="768" y="329" text-anchor="end" fill="#8b949e" font-size="12">C:/Windows/Media/notify.wav</text>
+
+    <text x="152" y="368" fill="#e6edf3">    Test done sound</text>
+    <text x="768" y="368" text-anchor="end" fill="#8b949e" font-size="12">Play via OpenCode attention</text>
+
+    <text x="152" y="407" fill="#e6edf3">    Show config path</text>
+    <text x="768" y="407" text-anchor="end" fill="#8b949e" font-size="12">~/.config/opencode/cli.json</text>
+  </g>
+
+  <!-- footer hints -->
+  <text x="152" y="440" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" fill="#8b949e">↑↓ navigate    ↵ select    esc close</text>
+
+  <!-- toast -->
+  <rect x="540" y="478" width="330" height="48" rx="10" fill="#12261a" stroke="#2ea043"/>
+  <circle cx="564" cy="502" r="9" fill="none" stroke="#3fb950" stroke-width="2"/>
+  <path d="M560 502l3 3 6-6" fill="none" stroke="#3fb950" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="584" y="507" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14" fill="#e6edf3">Volume set to 75%</text>
+</svg>

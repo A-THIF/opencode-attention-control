@@ -1,40 +1,189 @@
-# opencode-attention-control
+<div align="center">
 
-Small **OpenCode v2 TUI plugin** to control OpenCode’s built-in **attention** sound settings from inside the TUI.
+# 🔊 opencode-attention-control
 
-> **Important**
-> - This is a **TUI-only plugin** for **OpenCode v2**.
-> - It must be configured in **`cli.json`** under `"plugins"` (not `opencode.jsonc`).
-> - It does **not** work on OpenCode v1 (`@opencode-ai/plugin` / old plugin API).
+**Control OpenCode’s built-in attention sounds — without editing config by hand.**
 
-## What it is
+Toggle sound · Set volume · Pick the “prompt finished” sound · Test it instantly
 
-`opencode-attention-control` is a native settings controller — **not** a sound engine.
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
+[![OpenCode](https://img.shields.io/badge/OpenCode-v2%20%7C%20TUI%20only-blue)](https://opencode.ai/docs/build/plugins/cli)
+[![Version](https://img.shields.io/badge/version-0.1.0-green)](./CHANGELOG.md)
+![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey)
 
-It lets you quickly manage OpenCode’s built-in `attention` settings (the same settings OpenCode uses for prompt-finish/attention sounds) without manually editing config.
+</div>
 
-## Features
+> [!IMPORTANT]
+> **TUI-only plugin for OpenCode v2.** Configure it in **`cli.json`** under `"plugins"` — **not** `opencode.jsonc`.
+> It does not work on OpenCode v1 (old `@opencode-ai/plugin` API).
 
-Open the panel with:
-- Slash command: **`/sound`** (alias: `/snd`)
-- Command palette (`Ctrl+P`): **Attention sound settings**
+---
 
-Actions (v0.1.0):
-- Toggle `attention.sound` ON/OFF
-- Set `attention.volume` (UI shows `0–100%`, stored as `0..1`)
-- Set/reset `attention.sounds.done` (Default / Windows preset / custom absolute path)
-- Test done sound (via OpenCode’s built-in attention system)
+## 📖 Contents
 
-## Requirements
+- [Preview](#-preview)
+- [How you open it](#-how-you-open-it)
+- [UI walkthrough](#-ui-walkthrough)
+- [How it works](#-how-it-works)
+- [Quick start (30 seconds)](#-quick-start-30-seconds)
+- [Install / setup](#-install--setup)
+- [What it writes to your config](#-what-it-writes-to-your-config)
+- [cli.json vs opencode.jsonc](#-clijson-vs-opencodejsonc-dont-mix-these-up)
+- [Safety by design](#-safety-by-design)
+- [This plugin vs sound-effect plugins](#-this-plugin-vs-sound-effect-plugins)
+- [Troubleshooting](#-troubleshooting)
+- [Development](#-development)
 
-- **OpenCode v2** (TUI)
-- OpenCode plugin runtime (Bun/Node environment provided by OpenCode)
+---
 
-## Install / Setup
+## 🖥️ Preview
 
-### Option A — Local clone (recommended for now)
+![Attention Sound panel opened with /sound in the OpenCode TUI](./docs/ui-sound-panel.svg)
 
-1. Clone this repo to a stable folder:
+*Illustrated recreation of the real panel. Titles, options and descriptions match `src/tui.ts`.*
+
+---
+
+## ⚡ At a glance
+
+| | |
+|---|---|
+| **Open with** | `/sound` or `Ctrl+P` → *Attention sound settings* |
+| **You can** | Turn sound ON/OFF · Set volume `0–100%` · Set/reset the done sound · Test the sound |
+| **It edits** | Only `attention.sound`, `attention.volume`, `attention.sounds.done` in `cli.json` |
+| **It does not** | Play its own sounds, hook events, or invent a notification engine |
+| **Needs** | OpenCode v2 (TUI) |
+
+---
+
+## ⌨️ How you open it
+
+Two ways in — same panel:
+
+```text
+┌─ Way 1: slash command (fastest) ─────────────┐
+│  ❯ /sound↵                                    │
+│    alias: /snd                                │
+└───────────────────────────────────────────────┘
+
+┌─ Way 2: command palette ──────────────────────┐
+│  Ctrl+P  →  type "Attention sound settings"   │
+│           →  ↵                                │
+└───────────────────────────────────────────────┘
+```
+
+### Keyboard controls
+
+| Key | Action |
+|---|---|
+| `↑` / `↓` | Move between options |
+| `↵` Enter | Select / confirm |
+| `Esc` | Close panel (no change is made) |
+| `Ctrl+P` | Open command palette |
+
+---
+
+## 🎛️ UI walkthrough
+
+### 1 — Main panel (opens first)
+
+The title always shows your **current state**, so you never guess what’s set:
+
+```text
+┌────────────────────────────────────────────────────────────────┐
+│ Attention Sound                                                │
+│ sound ON, volume 50%, done: C:/Windows/Media/notify.wav        │
+│ ────────────────────────────────────────────────────────────── │
+│ ❯ Turn sound OFF                    attention.sound            │
+│   Set volume                        Current: 50% (stored 0..1) │
+│   Set done sound                    C:/Windows/Media/notify.wav│
+│   Test done sound                   Play via OpenCode attention│
+│   Show config path                  ~/.config/opencode/cli.json│
+│                                                                │
+│ ↑↓ navigate    ↵ select    esc close                           │
+└────────────────────────────────────────────────────────────────┘
+```
+
+> The first row flips automatically: `Turn sound OFF` when sound is ON, `Turn sound ON` when it’s OFF.
+
+### 2 — Set volume
+
+```text
+┌──────────────────────────────────┐
+│ Sound volume (0-100)             │
+│ ❯ 75_                            │   ← type 0–100, Enter to save
+│                                  │
+│  UI shows %  →  stored as 0..1   │
+│  75%         →  0.75             │
+└──────────────────────────────────┘
+        │
+        ▼  toast confirms
+┌──────────────────────────────────┐
+│ ✓ Sound — Volume set to 75%      │
+└──────────────────────────────────┘
+```
+
+### 3 — Set the “done” (prompt-finished) sound
+
+```text
+┌────────────────────────────────────────────────────────────────┐
+│ Done sound (prompt finished)                                   │
+│ ❯ Default (built-in)    Remove override, use OpenCode default  │
+│   Windows notify.wav    Classic notification                   │
+│   Windows chimes.wav    Soft chimes                            │
+│   Windows ding.wav      Short ding                             │
+│   Windows tada.wav      Tada                                   │
+│   Custom path...        Enter an absolute .wav path            │
+└────────────────────────────────────────────────────────────────┘
+```
+
+- **Default** removes the `done` override entirely.
+- **Windows presets** appear only on Windows, and only if the file exists.
+- **Custom path…** asks for an absolute path (`~` is expanded). If the file isn’t found, it asks before saving.
+
+### 4 — Test it
+
+`Test done sound` plays the done sound through OpenCode’s own attention system at your current volume — so what you hear is exactly what OpenCode will play later. Handy after changing a custom path.
+
+---
+
+## 🔄 How it works
+
+```mermaid
+flowchart LR
+    A["You run /sound"] --> B["Panel reads<br/>cli.json (fresh each open)"]
+    B --> C["You pick an action"]
+    C --> D{"Action"}
+    D --> E["Toggle sound"]
+    D --> F["Enter volume 0–100"]
+    D --> G["Pick done sound"]
+    D --> H["Test sound"]
+    E --> I["Safely update ONE key<br/>attention.* in cli.json"]
+    F --> I
+    G --> I
+    H --> J["OpenCode plays<br/>built-in done sound"]
+    I --> K["Toast ✓<br/>OpenCode reloads live"]
+    K --> B
+```
+
+**Key idea:** this plugin is a *settings controller*. OpenCode stays in charge of playing sounds.
+
+---
+
+## 🚀 Quick start (30 seconds)
+
+```text
+1. Clone        git clone https://github.com/A-THIF/opencode-attention-control.git
+2. Install deps bun install
+3. Register     add the folder path to ~/.config/opencode/cli.json   →  see Install below
+4. Use          restart/reload OpenCode, then type  /sound
+```
+
+---
+
+## 📦 Install / setup
+
+### Step 1 — Clone to a stable folder
 
 ```bash
 git clone https://github.com/A-THIF/opencode-attention-control.git
@@ -42,7 +191,11 @@ cd opencode-attention-control
 bun install
 ```
 
-2. Add the plugin path to your OpenCode CLI config (`~/.config/opencode/cli.json`):
+> Use a permanent path (not Downloads/temp) — `cli.json` will point at this folder.
+
+### Step 2 — Register it in `cli.json`
+
+Open `~/.config/opencode/cli.json` and add the folder path to `"plugins"`:
 
 ```json
 {
@@ -53,122 +206,116 @@ bun install
 }
 ```
 
-3. Reload/restart OpenCode TUI.
-4. Run `/sound`.
+<details>
+<summary>📍 Where is <code>cli.json</code> on my OS?</summary>
 
-### Option B — Manual config (local folder path)
-
-If you already have the folder locally, just add its absolute path to `cli.json`:
-
-```json
-{
-  "$schema": "https://opencode.ai/v2/cli.json",
-  "plugins": [
-    "C:/Users/you/path/to/opencode-attention-control"
-  ]
-}
+```text
+Windows        C:\Users\<you>\.config\opencode\cli.json
+macOS / Linux  ~/.config/opencode/cli.json
+Custom (XDG)   $XDG_CONFIG_HOME/opencode/cli.json   ← if XDG_CONFIG_HOME is set
 ```
 
-### Option C — npm (after publish)
+There is no project-local CLI settings file for this plugin.
 
-When published to npm, the intended install is:
+💡 **Before first use:** back up the file (e.g. copy it to `cli.json.bak`).
+
+</details>
+
+### Step 3 — Reload and open the panel
+
+Reload/restart the OpenCode TUI, then run `/sound`.
+
+### Alternative — npm (after publish)
 
 ```bash
 opencode plugin add opencode-attention-control
 ```
 
-Then verify the entry appears in `cli.json` (TUI-only plugins belong in `cli.json`).
+Then confirm the entry landed in `cli.json` (TUI-only plugins belong there — see next section).
 
-## Where is the config file?
+---
 
-OpenCode v2 CLI config location:
+## ⚙️ What it writes to your config
 
-- `~/.config/opencode/cli.json`
-- or `$XDG_CONFIG_HOME/opencode/cli.json` (when set)
+Only the key you changed — everything else is left alone:
 
-There is no project-local CLI settings file for this.
+```diff
+  {
+    "$schema": "https://opencode.ai/v2/cli.json",
+    "attention": {
+-     "sound": true,
++     "sound": false,                       ← toggle
+-     "volume": 0.5,
++     "volume": 0.75,                        ← 75% in the UI
+      "sounds": {
+-       "done": "C:/Windows/Media/notify.wav"
++       "done": "C:/Users/you/sounds/done.wav"   ← custom path
+      }
+    }
+  }
+```
 
-## `cli.json` vs `opencode.jsonc` (important)
+| UI action | Config key | Stored value |
+|---|---|---|
+| Turn sound ON/OFF | `attention.sound` | `true` / `false` |
+| Set volume | `attention.volume` | `0.75` for 75% (range `0..1`) |
+| Set done sound | `attention.sounds.done` | absolute `.wav` path |
+| Done sound → Default | `attention.sounds.done` | key removed (built-in default) |
 
-This is the most common install mistake.
+---
+
+## 🗂️ `cli.json` vs `opencode.jsonc` (don’t mix these up)
+
+This is the #1 install mistake:
 
 | Plugin type | Config file | Key |
 |---|---|---|
-| **This plugin (TUI-only)** | `cli.json` | `"plugins"` |
+| **This plugin (TUI-only)** | **`cli.json`** | `"plugins"` |
 | Server plugins | `opencode.json` / `opencode.jsonc` | `"plugins"` (v2) |
-| OpenCode v1 legacy TUI config | `tui.json` (legacy) | not used by v2 |
+| OpenCode v1 legacy | `tui.json` (legacy) | not read by v2 |
 
-Use **`cli.json`** for this plugin.
+👉 **Put this plugin in `cli.json`.** If `/sound` doesn’t appear, check here first.
 
-## Usage
+---
 
-1. Open OpenCode TUI
-2. Run `/sound` (or `Ctrl+P` → “Attention sound settings”)
-3. Pick an action:
-   - Turn sound ON/OFF
-   - Set volume
-   - Set done sound (Default / Windows preset / custom path)
-   - Test done sound
-4. The selected change is written immediately to `cli.json` (OpenCode reloads config live).
+## 🛡️ Safety by design
 
-## Config keys managed
+- ✅ **No writes on load** — config changes only when *you* pick an action; `Esc` changes nothing.
+- ✅ **Fresh read every time** — the panel re-reads `cli.json` on open and again before saving.
+- ✅ **One key at a time** — unrelated settings, comments and formatting are preserved (JSONC-aware edits).
+- ✅ **Atomic writes** — temp file + rename (with Windows retry/fallback), permissions preserved.
+- ✅ **BOM / line endings** — UTF-8 BOM and CRLF/LF style are preserved.
+- ✅ **Refuses bad writes** — if `cli.json` has a syntax error, it shows an error instead of overwriting.
+- ✅ **Live reload** — valid edits apply while the TUI is running; no restart usually needed.
 
-This plugin only touches these keys (when you choose an action):
+---
 
-- `attention.sound` (boolean)
-- `attention.volume` (number `0..1`; UI shows `%`)
-- `attention.sounds.done` (string path, or removed when set to Default)
+## 🔀 This plugin vs sound-effect plugins
 
-Example:
+| | **opencode-attention-control** (this) | Event sound plugins* |
+|---|---|---|
+| Plays its own sounds? | ❌ No | ✅ Yes, on events |
+| Controls | OpenCode’s **built-in** `attention.*` settings | Its own sound files/themes |
+| Runs as | TUI-only plugin (`cli.json`) | Server/event or multi-client hooks |
+| Best for | “Just let me toggle/volume/pick the finish sound” | Custom sound packs & event sounds |
 
-```json
-{
-  "attention": {
-    "sound": true,
-    "volume": 0.5,
-    "sounds": {
-      "done": "C:/Windows/Media/notify.wav"
-    }
-  }
-}
-```
+\* e.g. [opencode-notifier](https://github.com/mohak34/opencode-notifier), [opencode-sfx (jimrubenstein)](https://github.com/jimrubenstein/opencode-sfx), [opencode-sfx (Stephanvs)](https://github.com/Stephanvs/opencode-sfx)
 
-It does **not** modify unrelated settings.
+---
 
-## What it won’t do
+## 🔧 Troubleshooting
 
-- No custom sound playback engine (uses OpenCode’s built-in attention system)
-- No event-hook notification system
-- No writes during plugin setup (writes only on explicit user action)
-- No automatic rewrite of unrelated config keys
+| Symptom | Likely cause → fix |
+|---|---|
+| `/sound` doesn’t appear | Plugin added to `opencode.jsonc` instead of `cli.json` → move it. Also confirm OpenCode **v2**, then reload/restart. |
+| Panel opens but no sound on test | `attention.sound` is OFF, volume is `0`, or OS/terminal is muted → check all three, then *Test done sound*. |
+| Custom sound doesn’t play | Missing/unreadable/non-`.wav` file silently falls back to the built-in sound → use *Test done sound* to verify, check the absolute path. |
+| “Invalid JSON/JSONC” error | `cli.json` has a syntax error → fix the file; the plugin refuses to overwrite broken config. |
+| Windows presets missing | Normal on macOS/Linux, or the `C:\Windows\Media\*.wav` file doesn’t exist → use Default or Custom path. |
 
-## Behavior / safety notes
+---
 
-- **Live reload:** valid `cli.json` edits reload while the TUI is running (no restart usually needed).
-- **JSONC-safe writes:** preserves comments/formatting where possible and preserves unrelated keys.
-- **Atomic writes:** temp file + rename (with Windows retry/fallback).
-- **BOM/line endings:** preserves UTF-8 BOM and newline style.
-- **Missing config:** if `cli.json` is missing, it is created on first explicit save (with `$schema`).
-- **Custom sound path:** soft validation. Missing/unreadable custom sound may fall back to OpenCode’s built-in sound — use “Test done sound”.
-- **Windows presets:** shown only on Windows and only if the file exists.
-
-## Troubleshooting
-
-- **`/sound` doesn’t appear**
-  - Make sure the plugin is in `cli.json` `"plugins"` (not `opencode.jsonc`).
-  - Make sure you’re on OpenCode v2.
-  - Reload/restart OpenCode.
-- **No sound**
-  - Check `attention.sound` is `true`.
-  - Check `attention.volume`.
-  - Check OS/terminal volume and mute state.
-  - Use “Test done sound”.
-- **Config parse error**
-  - The plugin refuses to write when `cli.json` has syntax errors (to avoid corruption). Fix JSON/JSONC syntax first.
-- **Backup recommendation**
-  - Back up `cli.json` before first use (example: copy to `cli.json.bak`).
-
-## Development
+## 🧑‍💻 Development
 
 ```bash
 bun install
@@ -176,18 +323,30 @@ bun test
 bun run typecheck
 ```
 
-Local dev: point `cli.json` `"plugins"` to your local checkout path.
+Project layout:
 
-## Related projects
+```text
+opencode-attention-control/
+├── src/
+│   ├── tui.ts            ← /sound panel + commands
+│   └── config/
+│       ├── paths.ts      ← finds cli.json (XDG / ~/.config, cross-platform)
+│       ├── reader.ts     ← safe JSONC read + current state
+│       └── writer.ts     ← one-key atomic update, comments preserved
+├── tests/
+├── docs/ui-sound-panel.svg
+├── package.json          ← exports ./tui → ./src/tui.ts
+└── README.md
+```
 
-- [mohak34/opencode-notifier](https://github.com/mohak34/opencode-notifier) — event notifications/sounds
-- [jimrubenstein/opencode-sfx](https://github.com/jimrubenstein/opencode-sfx) — sound effects/themes
-- [Stephanvs/opencode-sfx](https://github.com/Stephanvs/opencode-sfx) — OpenCode event sound plugin
+Local dev loop: point `cli.json` `"plugins"` at your checkout path, then reload OpenCode.
 
-This project is different: it manages OpenCode’s **native attention config** instead of implementing its own sound/event engine.
+---
 
-## License
+<div align="center">
 
-MIT — see [LICENSE](./LICENSE).  
-Changelog: [CHANGELOG.md](./CHANGELOG.md).  
-Issues: https://github.com/A-THIF/opencode-attention-control/issues
+**MIT** · [CHANGELOG](./CHANGELOG.md) · [Issues](https://github.com/A-THIF/opencode-attention-control/issues)
+
+Made to make OpenCode’s built-in attention sounds easy to control.
+
+</div>
