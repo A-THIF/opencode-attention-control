@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- docs: added a real demo GIF of the `/sound` panel (open panel, toggle sound, set volume, pick done sound, test sound, show config path).
+- README: Preview now shows the real recording; the SVG illustration is kept as a secondary static image.
+
 ## 0.1.2 — 2026-12-20
 
 - Fix writer regressions/edge cases found in Claude cross-check:

@@ -77,11 +77,12 @@ plays every sound.
 
 ## Preview
 
-![Attention Sound panel opened with /sound in the OpenCode TUI](https://raw.githubusercontent.com/A-THIF/opencode-attention-control/main/docs/ui-sound-panel.svg)
+![Attention Sound panel: /sound, turn sound ON, set volume, pick done sound, test sound, show config path](https://raw.githubusercontent.com/A-THIF/opencode-attention-control/main/docs/opencode-attention-control-demo.gif)
 
-*Illustration, not a screenshot — recreated from the real panel in
-`src/tui.ts` (option wording matches; exact wrapping/paths vary by terminal
-and OS).*
+*Real screen recording (GIF, ~14 s) of the actual `/sound` panel in OpenCode v2.5.1 on Windows:
+open `/sound`, toggle sound, set volume, pick the done sound, test it, show config path.*
+
+*Static illustration of the same panel: [`docs/ui-sound-panel.svg`](./docs/ui-sound-panel.svg)*
 
 ---
 
@@ -369,7 +370,7 @@ This is the #1 install mistake:
   are not yet verified on those OSes.
 - Not yet published to npm — `opencode plugin add opencode-attention-control`
   is the planned install once published; use the local-clone install until then.
-- The UI image is an SVG illustration (not a real screenshot). A real screenshot/GIF PR is welcome.
+- `docs/opencode-attention-control-demo.gif` is a real screen recording (Windows, OpenCode v2.5.1); `docs/ui-sound-panel.svg` is a static illustration of the same panel.
 
 ---
 
@@ -417,7 +418,9 @@ opencode-attention-control/
 │       ├── reader.ts     ← safe JSONC read + current state
 │       └── writer.ts     ← one-key atomic update, comments preserved
 ├── tests/
-├── docs/ui-sound-panel.svg
+├── docs/
+│   ├── opencode-attention-control-demo.gif  ← real /sound panel recording
+│   └── ui-sound-panel.svg                   ← static illustration
 ├── package.json          ← exports ./tui → ./src/tui.ts
 └── README.md
 ```
